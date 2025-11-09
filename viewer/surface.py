@@ -72,7 +72,6 @@ class Viewer:
         self.shading_mode = "Gouraud"
         self.frame = 0
 
-        # Dummy params (để tránh lỗi khi không dùng gradient descent)
         self.learning_rate = 0.008
         self.max_steps = 20000
         self.init_x = 0.0
@@ -142,7 +141,6 @@ class Viewer:
             GL.glPolygonMode(GL.GL_FRONT_AND_BACK, GL.GL_LINE if self.wireframe else GL.GL_FILL)
             self.surface.draw(projection, view, identity())
 
-            # (❌ COMMENTED OUT)
             self.traj_drawable_0.draw(projection, view, identity())
             self.traj_drawable_1.draw(projection, view, identity())
             draw_animated_sphere(self, projection, view, 0, simple=False)

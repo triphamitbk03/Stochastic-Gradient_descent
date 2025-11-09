@@ -32,7 +32,6 @@ def draw_animated_sphere(viewer, projection, view, sphere_id, simple=False):
         traj, traj_len = viewer.traj1, viewer.traj_len1
         sphere, rot_mat = viewer.sphere1, viewer.sphere1_rot
 
-    # Nếu không có dữ liệu quỹ đạo thì bỏ qua
     if traj_len == 0:
         return
 
@@ -51,14 +50,16 @@ def draw_animated_sphere(viewer, projection, view, sphere_id, simple=False):
     pos = np.array([
         p_cur[0],
         p_cur[1],
-        p_cur[2] + sphere.radius  # tránh sphere "chìm" xuống surface
+        p_cur[2] + sphere.radius*2.0  
     ], dtype=np.float32)
 
     # ----------------------------------------------------------------------
-    # 3️⃣ Nếu không phải simple mode → tính toán xoay (rolling rotation)
+    # 3️⃣tính toán xoay (rolling rotation)
+    # sphere moves delta S following the tangent direction -> rotate trục vuông góc với hướng
+    # tagent line 1 góc sao cho: delta angle = delta S / radius
     # ----------------------------------------------------------------------
     if not simple:
-        # Vector tiếp tuyến giữa 2 frame liên tiếp (hướng di chuyển)
+        # Vector tagent giữa 2 frame liên tiếp (hướng di chuyển)
         tangent = np.array([
             p_cur[0] - p_prev[0],
             p_cur[1] - p_prev[1],
@@ -66,22 +67,19 @@ def draw_animated_sphere(viewer, projection, view, sphere_id, simple=False):
         ], dtype=np.float32)
 
         # Quãng đường di chuyển trong frame này (theo XY)
-        dist = np.linalg.norm(tangent[:2])
+        dist = np.linalg.norm(tangent[:2]) # only get x,y
 
-        # Nếu sphere di chuyển đủ xa mới tính xoay (tránh lỗi khi đứng yên)
         if dist > 1e-6:
-            # Trục quay vuông góc với hướng di chuyển (theo quy tắc bàn tay phải)
+            # trục quay vuông góc hướng tagent
             axis = np.array([-tangent[1], tangent[0], 0.0], dtype=np.float32)
-            axis /= np.linalg.norm(axis)  # chuẩn hóa
+            axis /= np.linalg.norm(axis) 
 
             # Góc quay (rad): quãng đường / bán kính
             angle_rad = dist / max(sphere.radius, 1e-6)
 
-            # Ma trận xoay quanh trục vừa tính
-            # angle_rad đã là radian rồi, không cần chuyển đổi thêm
+            #matrix rotation increment
             rot_inc = rotate(axis, radians=angle_rad)
-
-            # Cộng dồn ma trận xoay vào sphere hiện tại
+            # incremental rotation matrix
             if sphere_id == 0:
                 viewer.sphere0_rot = rot_inc @ viewer.sphere0_rot
             else:
@@ -89,14 +87,8 @@ def draw_animated_sphere(viewer, projection, view, sphere_id, simple=False):
 
         # Ma trận Model = Dịch chuyển + Xoay
         model = translate(pos) @ rot_mat
-
-    # ----------------------------------------------------------------------
-    # 4️⃣ Nếu simple=True → chỉ dịch chuyển (không xoay)
-    # ----------------------------------------------------------------------
     else:
         model = translate(pos)
 
-    # ----------------------------------------------------------------------
-    # 5️⃣ Vẽ sphere với ma trận biến đổi đầy đủ
-    # ----------------------------------------------------------------------
+  
     sphere.draw(projection, view, model)
